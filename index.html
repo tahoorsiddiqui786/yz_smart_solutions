@@ -3221,9 +3221,10 @@
     </a>
 
     <script>
+        function toggleTheme() {
             document.body.classList.toggle('dark');
             const isDark = document.body.classList.contains('dark');
-            const icon = isDark ? '☀️' : '🌙';
+            const icon = isDark ? '' : '';
             document.getElementById('themeBtn').textContent = icon;
             localStorage.setItem('theme', isDark ? 'dark' : 'light');
         }
@@ -3232,7 +3233,7 @@
             const savedTheme = localStorage.getItem('theme');
             if (savedTheme === 'dark') {
                 document.body.classList.add('dark');
-                document.getElementById('themeBtn').textContent = '☀️';
+                document.getElementById('themeBtn').textContent = '';
             }
         });
 
@@ -3249,11 +3250,9 @@
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('active');
             });
-            
             document.querySelectorAll('.tab-content').forEach(content => {
                 content.classList.remove('active');
             });
-            
             document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
             document.getElementById(`content-${tabId}`).classList.add('active');
         }
@@ -3271,28 +3270,20 @@
                     e.preventDefault();
                     const target = document.querySelector(href);
                     if (target) {
-                        target.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'start'
-                        });
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         closeMenu();
                     }
                 }
             });
         });
 
-        // Timeline Progress Animation
         window.addEventListener('scroll', () => {
             const timeline = document.querySelector('.process-timeline');
             if (timeline) {
                 const rect = timeline.getBoundingClientRect();
                 const windowHeight = window.innerHeight;
-                
                 if (rect.top < windowHeight && rect.bottom > 0) {
-                    const progress = Math.min(
-                        Math.max((windowHeight - rect.top) / (rect.height + windowHeight), 0),
-                        1
-                    );
+                    const progress = Math.min(Math.max((windowHeight - rect.top) / (rect.height + windowHeight), 0), 1);
                     const progressBar = document.getElementById('timelineProgress');
                     if (progressBar) {
                         progressBar.style.height = `${progress * 100}%`;
@@ -3301,35 +3292,17 @@
             }
         });
 
-        // Showcase Tab Switching
         function switchShowcase(index) {
-            // Define gradient colors for each tab
-            const tabColors = [
-                'linear-gradient(135deg, #2563eb, #06b6d4)', // Website Development - Blue
-                'linear-gradient(135deg, #a855f7, #ec4899)', // United Surveillance - Purple/Pink
-                'linear-gradient(135deg, #10b981, #059669)'  // Data Entry - Green
-            ];
-            
-            // Hide all showcase contents
-            document.querySelectorAll('.showcase-content').forEach(content => {
-                content.classList.remove('active');
-            });
-            
-            // Remove active from all tabs
+            const tabColors = ['linear-gradient(135deg, #2563eb, #06b6d4)', 'linear-gradient(135deg, #a855f7, #ec4899)', 'linear-gradient(135deg, #10b981, #059669)'];
+            document.querySelectorAll('.showcase-content').forEach(content => { content.classList.remove('active'); });
             document.querySelectorAll('.showcase-tab').forEach((tab, idx) => {
                 tab.classList.remove('active');
                 tab.style.background = 'rgba(255, 255, 255, 0.05)';
                 tab.style.borderColor = 'rgba(255, 255, 255, 0.1)';
                 tab.style.color = 'rgba(255, 255, 255, 0.7)';
             });
-            
-            // Show selected showcase content
             const selectedContent = document.getElementById(`showcase-${index}`);
-            if (selectedContent) {
-                selectedContent.classList.add('active');
-            }
-            
-            // Activate clicked tab with its specific color
+            if (selectedContent) { selectedContent.classList.add('active'); }
             const selectedTab = document.querySelector(`[data-showcase="${index}"]`);
             if (selectedTab) {
                 selectedTab.classList.add('active');
@@ -3339,22 +3312,16 @@
             }
         }
 
-        // Mouse movement effect for showcase cards
         document.addEventListener('DOMContentLoaded', () => {
             const showcaseSection = document.querySelector('.interactive-showcase');
             const showcaseCards = document.querySelectorAll('.showcase-card');
             const spotlights = document.querySelectorAll('.showcase-spotlight');
-            
             if (showcaseSection) {
                 showcaseSection.addEventListener('mousemove', (e) => {
                     const rect = showcaseSection.getBoundingClientRect();
                     const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
                     const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
-                    
-                    showcaseCards.forEach(card => {
-                        card.style.transform = `perspective(1000px) rotateY(${x * 5}deg) rotateX(${-y * 5}deg)`;
-                    });
-                    
+                    showcaseCards.forEach(card => { card.style.transform = `perspective(1000px) rotateY(${x * 5}deg) rotateX(${-y * 5}deg)`; });
                     spotlights.forEach(spotlight => {
                         spotlight.style.left = `${(x + 1) * 50}%`;
                         spotlight.style.top = `${(y + 1) * 50}%`;
