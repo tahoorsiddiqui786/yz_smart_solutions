@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — YZ Smart Solutions</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --blue: #2563eb;
+            --cyan: #06b6d4;
+            --bg: #0a0e1a;
+            --glass: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 2rem 0;
+        }
+
+        /* ===== BACKGROUND ===== */
+        .bg-scene {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-scene .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            animation: orbFloat 12s ease-in-out infinite;
+        }
+        .bg-scene .orb-1 {
+            width: 500px; height: 500px;
+            background: rgba(37, 99, 235, 0.25);
+            top: -10%; left: -5%;
+            animation-delay: 0s;
+        }
+        .bg-scene .orb-2 {
+            width: 400px; height: 400px;
+            background: rgba(6, 182, 212, 0.2);
+            bottom: -10%; right: -5%;
+            animation-delay: -4s;
+        }
+        .bg-scene .orb-3 {
+            width: 300px; height: 300px;
+            background: rgba(124, 58, 237, 0.15);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -8s;
+        }
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33%      { transform: translate(30px, -20px) scale(1.05); }
+            66%      { transform: translate(-20px, 15px) scale(0.95); }
+        }
+
+        /* ===== GRID PATTERN ===== */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes shimmer {
+            0%   { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ===== LAYOUT ===== */
+        .login-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 460px;
+            margin: 1rem;
+            animation: fadeInUp 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* ===== CARD ===== */
+        .login-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+            border-radius: 1.75rem;
+            padding: 2.75rem 2.5rem 2.25rem;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        /* ===== CLOSE BUTTON ===== */
+        .btn-close-card {
+            position: absolute;
+            top: 1.1rem;
+            right: 1.1rem;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, color 0.2s, transform 0.15s;
+            text-decoration: none;
+        }
+        .btn-close-card:hover {
+            background: rgba(239, 68, 68, 0.18);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.3);
+            transform: scale(1.1);
+        }
+
+        /* ===== LOGO ===== */
+        .brand-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .brand-header a {
+            text-decoration: none;
+        }
+        .brand-icon {
+            width: 52px; height: 52px;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 0.85rem;
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+        }
+        .brand-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff, #94d0f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.3px;
+        }
+        .brand-sub {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.3rem;
+        }
+
+        /* ===== TABS ===== */
+        .auth-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0.85rem;
+            padding: 4px;
+            margin-bottom: 1.75rem;
+            gap: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 0.65rem;
+            border: none;
+            background: transparent;
+            border-radius: 0.65rem;
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        .auth-tab.active {
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            color: white;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+        }
+
+        /* ===== FORMS ===== */
+        .auth-form { display: none; }
+        .auth-form.active { display: block; animation: fadeInUp 0.35s ease; }
+
+        /* ===== STATUS BANNER ===== */
+        .status-banner {
+            display: none;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-align: center;
+            animation: fadeInUp 0.3s ease;
+        }
+        .status-banner.visible { display: block; }
+        .status-banner.success {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            color: #34d399;
+        }
+        .status-banner.error {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            color: #f87171;
+        }
+
+        /* ===== FIELDS ===== */
+        .field { margin-bottom: 1.15rem; }
+        .field-label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.86rem;
+            color: #cbd5e1;
+            margin-bottom: 0.4rem;
+        }
+        .field-wrap { position: relative; }
+        .field-icon {
+            position: absolute; left: 0.85rem; top: 50%;
+            transform: translateY(-50%); font-size: 1rem;
+            pointer-events: none; opacity: 0.5;
+        }
+        .field-input {
+            width: 100%;
+            padding: 0.75rem 2.75rem 0.75rem 2.75rem;
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        .field-input::placeholder { color: rgba(255, 255, 255, 0.25); }
+        .field-input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .field-input.is-error { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12); }
+        .field-input.is-success { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12); }
+
+        .field-status {
+            position: absolute; right: 0.8rem; top: 50%;
+            transform: translateY(-50%); font-size: 0.85rem;
+        }
+        .field-error {
+            font-size: 0.78rem; color: #f87171; margin-top: 0.3rem;
+            display: none;
+        }
+        .field-error.visible { display: block; animation: fadeInUp 0.2s ease; }
+
+        .pw-toggle {
+            position: absolute; right: 0.8rem; top: 50%;
+            transform: translateY(-50%);
+            background: none; border: none; cursor: pointer;
+            font-size: 1rem; color: var(--text-muted);
+            padding: 0; line-height: 1; transition: color 0.2s;
+        }
+        .pw-toggle:hover { color: var(--blue); }
+
+        /* ===== SUBMIT BUTTON ===== */
+        .btn-submit {
+            width: 100%;
+            padding: 0.85rem;
+            background: linear-gradient(135deg, #2563eb, #06b6d4, #2563eb);
+            background-size: 200% 200%;
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            animation: gradientShift 4s ease infinite;
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+            margin-top: 0.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: box-shadow 0.3s, transform 0.15s;
+            font-family: inherit;
+            letter-spacing: 0.3px;
+        }
+        .btn-submit::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(-100%);
+            transition: transform 0.4s;
+        }
+        .btn-submit:hover::before { transform: translateX(100%); }
+        .btn-submit:hover { box-shadow: 0 12px 32px rgba(37, 99, 235, 0.5); }
+        .btn-submit:active { transform: scale(0.98); }
+        .btn-submit:disabled {
+            opacity: 0.6; cursor: not-allowed;
+        }
+
+        /* ===== SWITCH TEXT ===== */
+        .switch-text {
+            text-align: center;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 1.25rem;
+        }
+        .switch-link {
+            color: var(--cyan);
+            font-weight: 600;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: inherit;
+            font-family: inherit;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .switch-link:hover { color: #38bdf8; text-decoration: underline; }
+
+        /* ===== DIVIDER ===== */
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+            gap: 1rem;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .divider span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* ===== BACK LINK ===== */
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--cyan); }
+        .back-link svg {
+            width: 14px; height: 14px;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        /* ===== PASSWORD STRENGTH ===== */
+        .pw-strength {
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.06);
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+        .pw-strength-bar {
+            height: 100%;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s, background 0.3s;
+        }
+
+        /* ===== STEP INDICATOR ===== */
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .step-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12);
+            transition: all 0.3s;
+        }
+        .step-dot.active {
+            background: var(--cyan);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+        .step-dot.done {
+            background: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+        }
+        .step-line {
+            width: 40px; height: 2px;
+            background: rgba(255, 255, 255, 0.08);
+            transition: background 0.3s;
+        }
+        .step-line.done { background: #10b981; }
+
+        /* ===== OTP INPUT ===== */
+        .otp-container {
+            display: flex;
+            gap: 0.6rem;
+            justify-content: center;
+            margin: 1.5rem 0;
+        }
+        .otp-box {
+            width: 40px; height: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-size: 1.4rem;
+            font-weight: 700;
+            text-align: center;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s;
+            caret-color: var(--cyan);
+        }
+        .otp-box:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .otp-box.filled {
+            border-color: var(--cyan);
+            background: rgba(6, 182, 212, 0.08);
+        }
+        .otp-info {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            line-height: 1.5;
+        }
+        .otp-info strong {
+            color: var(--cyan);
+        }
+        .otp-resend {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+        .otp-resend button {
+            background: none;
+            border: none;
+            color: var(--cyan);
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: inherit;
+            text-decoration: underline;
+            transition: color 0.2s;
+        }
+        .otp-resend button:hover { color: #38bdf8; }
+        .otp-resend button:disabled {
+            color: var(--text-muted);
+            cursor: not-allowed;
+            text-decoration: none;
+            opacity: 0.5;
+        }
+
+        /* ===== STEP VISIBILITY ===== */
+        .step { display: none; }
+        .step.active { display: block; animation: fadeInUp 0.35s ease; }
+
+        /* ===== BACK BUTTON (inside form) ===== */
+        .btn-back {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            transition: color 0.2s;
+            padding: 0;
+        }
+        .btn-back:hover { color: var(--cyan); }
+        .btn-back svg { width: 16px; height: 16px; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 480px) {
+            .login-card { padding: 2rem 1.5rem 1.5rem; }
+            .brand-name { font-size: 1.3rem; }
+            .otp-box { width: 34px; height: 44px; font-size: 1.1rem; }
+            .otp-container { gap: 0.3rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background -->
+    <div class="bg-scene">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="bg-grid"></div>
+
+    <!-- Login Card -->
+    <div class="login-wrapper">
+        <div class="login-card">
+
+            <!-- Close button -->
+            <a href="index.html" class="btn-close-card" title="Back to YZ Smart Solutions">✕</a>
+
+            <!-- Brand -->
+            <div class="brand-header">
+                <a href="index.html">
+                    <div class="brand-icon">⚡</div>
+                    <div class="brand-name">YZ Smart Solutions</div>
+                </a>
+                <div class="brand-sub">Sign in to your account</div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="auth-tabs" id="authTabs">
+                <button class="auth-tab active" id="loginTab" onclick="switchTab('login')">Sign In</button>
+                <button class="auth-tab" id="signupTab" onclick="switchTab('signup')">Create Account</button>
+            </div>
+
+            <!-- ===== LOGIN FORM ===== -->
+            <div class="auth-form active" id="loginForm">
+                <div class="status-banner" id="loginStatus"></div>
+
+                <div class="field">
+                    <label class="field-label" for="loginEmail">Email Address</label>
+                    <div class="field-wrap">
+                        <span class="field-icon">📧</span>
+                        <input type="email" id="loginEmail" class="field-input" placeholder="you@example.com"
+                               oninput="validate('loginEmail','loginEmailErr','email')">
+                        <span class="field-status" id="loginEmailStatus"></span>
+                    </div>
+                    <div class="field-error" id="loginEmailErr">Please enter a valid email address.</div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="loginPw">Password</label>
+                    <div class="field-wrap">
+                        <span class="field-icon">🔒</span>
+                        <input type="password" id="loginPw" class="field-input" placeholder="Your password"
+                               oninput="validate('loginPw','loginPwErr','password')">
+                        <button class="pw-toggle" type="button" onclick="togglePw('loginPw',this)">👁</button>
+                    </div>
+                    <div class="field-error" id="loginPwErr">Password must be at least 8 characters.</div>
+                </div>
+
+                <button class="btn-submit" id="loginBtn" onclick="submitLogin()">Sign In →</button>
+
+                <p class="switch-text">Don't have an account?
+                    <button class="switch-link" onclick="switchTab('signup')">Create one free</button>
+                </p>
+            </div>
+
+            <!-- ===== SIGNUP FORM ===== -->
+            <div class="auth-form" id="signupForm">
+
+                <!-- Step 1: Details -->
+                <div class="step active" id="signupStep1">
+                    <div class="step-indicator">
+                        <div class="step-dot active"></div>
+                        <div class="step-line"></div>
+                        <div class="step-dot"></div>
+                    </div>
+
+                    <div class="status-banner" id="signupStatus"></div>
+
+                    <div class="field">
+                        <label class="field-label" for="signupName">Full Name</label>
+                        <div class="field-wrap">
+                            <span class="field-icon">👤</span>
+                            <input type="text" id="signupName" class="field-input" placeholder="Your full name"
+                                   oninput="validate('signupName','signupNameErr','name')">
+                            <span class="field-status" id="signupNameStatus"></span>
+                        </div>
+                        <div class="field-error" id="signupNameErr">Please enter your full name.</div>
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label" for="signupEmail">Email Address</label>
+                        <div class="field-wrap">
+                            <span class="field-icon">📧</span>
+                            <input type="email" id="signupEmail" class="field-input" placeholder="you@example.com"
+                                   oninput="validate('signupEmail','signupEmailErr','email')">
+                            <span class="field-status" id="signupEmailStatus"></span>
+                        </div>
+                        <div class="field-error" id="signupEmailErr">Please enter a valid email address.</div>
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label" for="signupPw">Password</label>
+                        <div class="field-wrap">
+                            <span class="field-icon">🔒</span>
+                            <input type="password" id="signupPw" class="field-input" placeholder="Min. 8 characters"
+                                   oninput="validate('signupPw','signupPwErr','password'); updateStrength(); checkConfirm()">
+                            <button class="pw-toggle" type="button" onclick="togglePw('signupPw',this)">👁</button>
+                        </div>
+                        <div class="pw-strength"><div class="pw-strength-bar" id="pwStrengthBar"></div></div>
+                        <div class="field-error" id="signupPwErr">Password must be at least 8 characters.</div>
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label" for="signupConfirm">Confirm Password</label>
+                        <div class="field-wrap">
+                            <span class="field-icon">🔐</span>
+                            <input type="password" id="signupConfirm" class="field-input" placeholder="Repeat your password"
+                                   oninput="checkConfirm()">
+                            <span class="field-status" id="signupConfirmStatus"></span>
+                        </div>
+                        <div class="field-error" id="signupConfirmErr">Passwords do not match.</div>
+                    </div>
+
+                    <button class="btn-submit" id="signupBtn" onclick="sendSignupOtp()">Send Verification Code →</button>
+
+                    <p class="switch-text">Already have an account?
+                        <button class="switch-link" onclick="switchTab('login')">Sign in here</button>
+                    </p>
+                </div>
+
+                <!-- Step 2: OTP Verification -->
+                <div class="step" id="signupStep2">
+                    <div class="step-indicator">
+                        <div class="step-dot done"></div>
+                        <div class="step-line done"></div>
+                        <div class="step-dot active"></div>
+                    </div>
+
+                    <button class="btn-back" onclick="goBackSignup()">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                        Back
+                    </button>
+
+                    <div class="status-banner" id="signupOtpStatus"></div>
+
+                    <div class="otp-info">
+                        Enter the 8-digit code sent to<br>
+                        <strong id="signupOtpEmail"></strong>
+                    </div>
+
+                    <div class="otp-container" id="signupOtpInputs">
+                        <input type="text" maxlength="1" class="otp-box" data-index="0" inputmode="numeric" autocomplete="one-time-code">
+                        <input type="text" maxlength="1" class="otp-box" data-index="1" inputmode="numeric">
+                        <input type="text" maxlength="1" class="otp-box" data-index="2" inputmode="numeric">
+                        <input type="text" maxlength="1" class="otp-box" data-index="3" inputmode="numeric">
+                        <input type="text" maxlength="1" class="otp-box" data-index="4" inputmode="numeric">
+                        <input type="text" maxlength="1" class="otp-box" data-index="5" inputmode="numeric">
+                        <input type="text" maxlength="1" class="otp-box" data-index="6" inputmode="numeric">
+                        <input type="text" maxlength="1" class="otp-box" data-index="7" inputmode="numeric">
+                    </div>
+
+                    <button class="btn-submit" id="verifySignupBtn" onclick="verifySignupOtp()">Verify & Create Account →</button>
+
+                    <div class="otp-resend">
+                        Didn't receive it? <button id="signupResendBtn" onclick="resendSignupOtp()">Resend code</button>
+                        <span id="signupResendTimer"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Back to home -->
+            <a href="index.html" class="back-link">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                Back to YZ Smart Solutions
+            </a>
+        </div>
+    </div>
+
+    <script>
+        /* ============================
+           SUPABASE INIT
+           ============================ */
+        const SUPABASE_URL  = 'https://kvhxhcdvydfsqiqvgjoi.supabase.co';
+        const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aHhoY2R2eWRmc3FpcXZnam9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODUwODgsImV4cCI6MjA5MTE2MTA4OH0.ne_VnYRXAmgvpgDdMKHl7aj2B8ripNlC5xUqnDo7Xc4';
+
+        const ADMIN_EMAIL = 'yz.secure.admin@yzsmart.com';
+
+        let _sb = null;
+        try {
+            _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+        } catch (e) {
+            console.error('Supabase init failed:', e);
+        }
+
+        // If user is already logged in, redirect
+        if (_sb) {
+            _sb.auth.getSession().then(({ data: { session } }) => {
+                if (session) {
+                    if (session.user.email === ADMIN_EMAIL) {
+                        window.location.replace('admin.html');
+                    } else {
+                        window.location.replace('index.html');
+                    }
+                }
+            });
+        }
+
+        /* ============================
+           TEMP STORAGE FOR OTP FLOW
+           ============================ */
+        let _loginEmail = '';
+        let _loginPassword = '';
+        let _signupEmail = '';
+        let _signupPassword = '';
+        let _signupName = '';
+
+        /* ============================
+           TAB SWITCHING
+           ============================ */
+        function switchTab(tab) {
+            const loginTab   = document.getElementById('loginTab');
+            const signupTab  = document.getElementById('signupTab');
+            const loginForm  = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const brandSub   = document.querySelector('.brand-sub');
+            const tabs       = document.getElementById('authTabs');
+
+            // Reset signup form to step 1
+            showStep('signupStep1', 'signupStep2');
+            tabs.style.display = 'flex';
+
+            if (tab === 'login') {
+                loginTab.classList.add('active');   signupTab.classList.remove('active');
+                loginForm.classList.add('active');  signupForm.classList.remove('active');
+                brandSub.textContent = 'Sign in to your account';
+            } else {
+                signupTab.classList.add('active');  loginTab.classList.remove('active');
+                signupForm.classList.add('active'); loginForm.classList.remove('active');
+                brandSub.textContent = 'Create your free account';
+            }
+            hideStatus('loginStatus');
+            hideStatus('signupStatus');
+            hideStatus('signupOtpStatus');
+        }
+
+        if (new URLSearchParams(window.location.search).get('tab') === 'signup') {
+            switchTab('signup');
+        }
+
+        /* ============================
+           STEP NAVIGATION
+           ============================ */
+        function showStep(showId, hideId) {
+            document.getElementById(showId).classList.add('active');
+            document.getElementById(hideId).classList.remove('active');
+        }
+
+        function goBackSignup() {
+            showStep('signupStep1', 'signupStep2');
+            document.getElementById('authTabs').style.display = 'flex';
+            hideStatus('signupOtpStatus');
+        }
+
+        /* ============================
+           VALIDATION
+           ============================ */
+        function validate(inputId, errId, type) {
+            const input  = document.getElementById(inputId);
+            const err    = document.getElementById(errId);
+            const status = document.getElementById(inputId + 'Status');
+            let valid = false;
+
+            if (type === 'email')    valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim());
+            else if (type === 'password') valid = input.value.length >= 8;
+            else if (type === 'name')     valid = input.value.trim().length >= 2;
+
+            input.classList.toggle('is-error',  !valid && input.value.length > 0);
+            input.classList.toggle('is-success', valid);
+            if (err)    err.classList.toggle('visible', !valid && input.value.length > 0);
+            if (status) status.textContent = input.value.length > 0 ? (valid ? '✅' : '❌') : '';
+            return valid;
+        }
+
+        function checkConfirm() {
+            const pw      = document.getElementById('signupPw');
+            const confirm = document.getElementById('signupConfirm');
+            const err     = document.getElementById('signupConfirmErr');
+            const status  = document.getElementById('signupConfirmStatus');
+            const valid   = pw.value === confirm.value && confirm.value.length > 0;
+
+            confirm.classList.toggle('is-error',  !valid && confirm.value.length > 0);
+            confirm.classList.toggle('is-success', valid);
+            if (err)    err.classList.toggle('visible', !valid && confirm.value.length > 0);
+            if (status) status.textContent = confirm.value.length > 0 ? (valid ? '✅' : '❌') : '';
+            return valid;
+        }
+
+        function togglePw(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? '🙈' : '👁';
+        }
+
+        function updateStrength() {
+            const pw  = document.getElementById('signupPw').value;
+            const bar = document.getElementById('pwStrengthBar');
+            let score = 0;
+            if (pw.length >= 8)        score++;
+            if (/[A-Z]/.test(pw))      score++;
+            if (/[0-9]/.test(pw))      score++;
+            if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+            const colors = ['#ef4444', '#f59e0b', '#06b6d4', '#10b981'];
+            const widths = ['25%', '50%', '75%', '100%'];
+            bar.style.width      = score > 0 ? widths[score - 1] : '0%';
+            bar.style.background = score > 0 ? colors[score - 1] : 'transparent';
+        }
+
+        /* ============================
+           STATUS HELPERS
+           ============================ */
+        function showStatus(id, message, type) {
+            const el = document.getElementById(id);
+            el.textContent = message;
+            el.className = 'status-banner visible ' + type;
+        }
+        function hideStatus(id) {
+            const el = document.getElementById(id);
+            el.className = 'status-banner';
+        }
+
+        /* ============================
+           OTP INPUT BEHAVIOR
+           ============================ */
+        function setupOtpInputs(containerId) {
+            const container = document.getElementById(containerId);
+            const boxes = container.querySelectorAll('.otp-box');
+
+            boxes.forEach((box, i) => {
+                box.addEventListener('input', (e) => {
+                    const val = e.target.value.replace(/[^0-9]/g, '');
+                    e.target.value = val.slice(0, 1);
+                    e.target.classList.toggle('filled', val.length > 0);
+                    if (val && i < boxes.length - 1) {
+                        boxes[i + 1].focus();
+                    }
+                });
+                box.addEventListener('keydown', (e) => {
+                    if (e.key === 'Backspace' && !e.target.value && i > 0) {
+                        boxes[i - 1].focus();
+                        boxes[i - 1].value = '';
+                        boxes[i - 1].classList.remove('filled');
+                    }
+                });
+                box.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const text = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 6);
+                    text.split('').forEach((char, idx) => {
+                        if (boxes[idx]) {
+                            boxes[idx].value = char;
+                            boxes[idx].classList.add('filled');
+                        }
+                    });
+                    if (text.length > 0) boxes[Math.min(text.length, boxes.length) - 1].focus();
+                });
+            });
+        }
+
+        function getOtpValue(containerId) {
+            const boxes = document.getElementById(containerId).querySelectorAll('.otp-box');
+            return Array.from(boxes).map(b => b.value).join('');
+        }
+
+        function clearOtpInputs(containerId) {
+            const boxes = document.getElementById(containerId).querySelectorAll('.otp-box');
+            boxes.forEach(b => { b.value = ''; b.classList.remove('filled'); });
+            boxes[0].focus();
+        }
+
+        // Initialize OTP inputs (signup only)
+        setupOtpInputs('signupOtpInputs');
+
+        /* ============================
+           RESEND COOLDOWN
+           ============================ */
+        function startResendTimer(btnId, timerId, seconds) {
+            const btn   = document.getElementById(btnId);
+            const timer = document.getElementById(timerId);
+            btn.disabled = true;
+            let remaining = seconds;
+            timer.textContent = ` (${remaining}s)`;
+            const interval = setInterval(() => {
+                remaining--;
+                timer.textContent = ` (${remaining}s)`;
+                if (remaining <= 0) {
+                    clearInterval(interval);
+                    btn.disabled = false;
+                    timer.textContent = '';
+                }
+            }, 1000);
+        }
+
+        /* ============================
+           RATE LIMIT HELPER
+           ============================ */
+        function isRateLimited(errorMsg) {
+            const msg = (errorMsg || '').toLowerCase();
+            return msg.includes('rate') || msg.includes('limit') || msg.includes('too many') || msg.includes('exceeded');
+        }
+        function rateLimitMessage() {
+            return '⏳ Too many emails sent. Please wait a few minutes before trying again. Supabase free tier allows ~3 emails per hour.';
+        }
+
+        /* ============================
+           LOGIN: Direct sign-in (no OTP)
+           ============================ */
+        async function submitLogin() {
+            const emailOk = validate('loginEmail', 'loginEmailErr', 'email');
+            const pwOk    = validate('loginPw',    'loginPwErr',    'password');
+            if (!emailOk || !pwOk) return;
+
+            if (!_sb) {
+                showStatus('loginStatus', '❌ Auth service unavailable. Please refresh.', 'error');
+                return;
+            }
+
+            const email    = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPw').value;
+            const btn      = document.getElementById('loginBtn');
+
+            btn.disabled    = true;
+            btn.textContent = 'Signing in…';
+
+            const { error } = await _sb.auth.signInWithPassword({ email, password });
+
+            btn.disabled    = false;
+            btn.textContent = 'Sign In →';
+
+            if (error) {
+                showStatus('loginStatus', '❌ ' + error.message, 'error');
+                return;
+            }
+
+            showStatus('loginStatus', '✅ Signed in!', 'success');
+
+            if (email === ADMIN_EMAIL) {
+                setTimeout(() => { window.location.href = 'admin.html'; }, 700);
+            } else {
+                setTimeout(() => { window.location.href = 'index.html'; }, 800);
+            }
+        }
+
+        /* ============================
+           SIGNUP: SEND OTP
+           ============================ */
+        async function sendSignupOtp() {
+            const nameOk    = validate('signupName',  'signupNameErr',  'name');
+            const emailOk   = validate('signupEmail', 'signupEmailErr', 'email');
+            const pwOk      = validate('signupPw',    'signupPwErr',    'password');
+            const confirmOk = checkConfirm();
+            if (!nameOk || !emailOk || !pwOk || !confirmOk) return;
+
+            if (!_sb) {
+                showStatus('signupStatus', '❌ Auth service unavailable. Please refresh.', 'error');
+                return;
+            }
+
+            const email    = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPw').value;
+            const name     = document.getElementById('signupName').value.trim();
+            const btn      = document.getElementById('signupBtn');
+
+            btn.disabled    = true;
+            btn.textContent = 'Sending code…';
+
+            // signUp() triggers the "Confirm signup" email template
+            // Set that template to use {{ .Token }} in Supabase dashboard to get a 6-digit code
+            const { error } = await _sb.auth.signUp({
+                email,
+                password,
+                options: { data: { full_name: name } }
+            });
+
+            btn.disabled    = false;
+            btn.textContent = 'Send Verification Code →';
+
+            if (error) {
+                if (isRateLimited(error.message)) {
+                    showStatus('signupStatus', rateLimitMessage(), 'error');
+                } else {
+                    showStatus('signupStatus', '❌ ' + error.message, 'error');
+                }
+                return;
+            }
+
+            // Save for step 2
+            _signupEmail    = email;
+            _signupPassword = password;
+            _signupName     = name;
+
+            // Move to step 2
+            document.getElementById('signupOtpEmail').textContent = email;
+            showStep('signupStep2', 'signupStep1');
+            document.getElementById('authTabs').style.display = 'none';
+            clearOtpInputs('signupOtpInputs');
+            startResendTimer('signupResendBtn', 'signupResendTimer', 90);
+        }
+
+        /* ============================
+           SIGNUP: VERIFY OTP
+           ============================ */
+        async function verifySignupOtp() {
+            const code = getOtpValue('signupOtpInputs');
+            if (code.length !== 8) {
+                showStatus('signupOtpStatus', '❌ Please enter the full 8-digit code.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('verifySignupBtn');
+            btn.disabled    = true;
+            btn.textContent = 'Verifying…';
+
+            const { error } = await _sb.auth.verifyOtp({
+                email: _signupEmail,
+                token: code,
+                type: 'signup'
+            });
+
+            if (error) {
+                btn.disabled    = false;
+                btn.textContent = 'Verify & Create Account →';
+                showStatus('signupOtpStatus', '❌ ' + error.message, 'error');
+                clearOtpInputs('signupOtpInputs');
+                return;
+            }
+
+            btn.disabled    = false;
+            btn.textContent = 'Verify & Create Account →';
+            showStatus('signupOtpStatus', '✅ Account created! Redirecting…', 'success');
+            setTimeout(() => { window.location.href = 'index.html'; }, 1200);
+        }
+
+        /* ============================
+           SIGNUP: RESEND OTP
+           ============================ */
+        async function resendSignupOtp() {
+            const { error } = await _sb.auth.resend({
+                type: 'signup',
+                email: _signupEmail
+            });
+            if (error) {
+                if (isRateLimited(error.message)) {
+                    showStatus('signupOtpStatus', rateLimitMessage(), 'error');
+                } else {
+                    showStatus('signupOtpStatus', '❌ ' + error.message, 'error');
+                }
+            } else {
+                showStatus('signupOtpStatus', '✅ New code sent!', 'success');
+            }
+            startResendTimer('signupResendBtn', 'signupResendTimer', 90);
+        }
+
+        /* ============================
+           KEYBOARD SUPPORT
+           ============================ */
+        document.addEventListener('keydown', function(e) {
+            if (e.key !== 'Enter') return;
+            const active = document.activeElement;
+            if (active && active.closest('#loginForm'))  submitLogin();
+            if (active && active.closest('#signupStep1')) sendSignupOtp();
+            if (active && active.closest('#signupStep2')) verifySignupOtp();
+        });
+    </script>
+</body>
+</html>

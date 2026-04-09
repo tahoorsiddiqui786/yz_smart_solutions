@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile — YZ Smart Solutions</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --blue: #2563eb;
+            --cyan: #06b6d4;
+            --bg: #0a0e1a;
+            --glass: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --red: #ef4444;
+            --green: #10b981;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-y: auto;
+        }
+
+        /* ===== BACKGROUND ===== */
+        .bg-scene {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .bg-scene .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            animation: orbFloat 12s ease-in-out infinite;
+        }
+        .orb-1 { width: 500px; height: 500px; background: rgba(37,99,235,0.2); top:-10%; left:-5%; animation-delay:0s; }
+        .orb-2 { width: 400px; height: 400px; background: rgba(6,182,212,0.15); bottom:-10%; right:-5%; animation-delay:-4s; }
+        .orb-3 { width: 300px; height: 300px; background: rgba(124,58,237,0.12); top:50%; left:50%; transform:translate(-50%,-50%); animation-delay:-8s; }
+        @keyframes orbFloat {
+            0%,100% { transform: translate(0,0) scale(1); }
+            33%      { transform: translate(30px,-20px) scale(1.05); }
+            66%      { transform: translate(-20px,15px) scale(0.95); }
+        }
+        .bg-grid {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity:0; transform:translateY(20px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ===== TOPBAR ===== */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 0.85rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+        }
+        .topbar-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+        }
+        .topbar-name {
+            font-size: 1rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #94d0f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .topbar-actions { display: flex; gap: 0.75rem; align-items: center; }
+        .topbar-btn {
+            padding: 0.45rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .topbar-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+        .topbar-btn.danger { border-color: rgba(239,68,68,0.3); color: #f87171; }
+        .topbar-btn.danger:hover { background: rgba(239,68,68,0.12); }
+
+        /* ===== MAIN LAYOUT ===== */
+        .page-wrap {
+            position: relative;
+            z-index: 1;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem 4rem;
+            animation: fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* ===== AVATAR SECTION ===== */
+        .avatar-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 2.5rem;
+        }
+        .avatar-wrap {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin-bottom: 1rem;
+        }
+        .avatar-placeholder {
+            width: 110px; height: 110px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.2rem;
+            border: 3px solid rgba(255,255,255,0.12);
+            box-shadow: 0 0 0 4px rgba(37,99,235,0.25), 0 8px 32px rgba(37,99,235,0.25);
+            background: rgba(255,255,255,0.04);
+            transition: transform 0.3s;
+        }
+        .avatar-placeholder:hover { transform: scale(1.05); }
+
+        /* ===== AVATAR PICKER ===== */
+        .avatar-picker-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0.6rem;
+            text-align: center;
+        }
+        .avatar-picker {
+            display: flex;
+            gap: 0.6rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+        }
+        .avatar-option {
+            width: 52px; height: 52px;
+            border-radius: 50%;
+            font-size: 1.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: rgba(255,255,255,0.04);
+            border: 2px solid rgba(255,255,255,0.08);
+            transition: all 0.2s;
+            position: relative;
+        }
+        .avatar-option:hover {
+            border-color: var(--cyan);
+            background: rgba(6,182,212,0.1);
+            transform: scale(1.12);
+        }
+        .avatar-option.selected {
+            border-color: var(--cyan);
+            background: rgba(6,182,212,0.15);
+            box-shadow: 0 0 0 3px rgba(6,182,212,0.25);
+        }
+        .avatar-option.selected::after {
+            content: '✓';
+            position: absolute;
+            bottom: -2px; right: -2px;
+            width: 18px; height: 18px;
+            background: var(--cyan);
+            border: 2px solid var(--bg);
+            border-radius: 50%;
+            font-size: 0.6rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .profile-name {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+        .profile-email {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .profile-badge {
+            margin-top: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: rgba(37,99,235,0.15);
+            border: 1px solid rgba(37,99,235,0.3);
+            color: #60a5fa;
+        }
+
+        /* ===== CARD ===== */
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 1.25rem;
+            padding: 1.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text);
+        }
+        .card-title .icon {
+            font-size: 1.1rem;
+        }
+
+        /* ===== FIELDS ===== */
+        .field { margin-bottom: 1rem; }
+        .field:last-of-type { margin-bottom: 0; }
+        .field-label {
+            display: block;
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 0.35rem;
+        }
+        .field-wrap { position: relative; }
+        .field-icon {
+            position: absolute; left: 0.85rem; top: 50%;
+            transform: translateY(-50%); font-size: 1rem;
+            pointer-events: none; opacity: 0.45;
+        }
+        .field-input {
+            width: 100%;
+            padding: 0.72rem 0.85rem 0.72rem 2.6rem;
+            border: 2px solid rgba(255,255,255,0.08);
+            border-radius: 0.7rem;
+            font-size: 0.93rem;
+            font-family: inherit;
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            transition: all 0.25s;
+            outline: none;
+        }
+        .field-input::placeholder { color: rgba(255,255,255,0.22); }
+        .field-input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+            background: rgba(255,255,255,0.06);
+        }
+        .field-input.is-error  { border-color: var(--red); box-shadow: 0 0 0 3px rgba(239,68,68,0.12); }
+        .field-input.is-success{ border-color: var(--green); box-shadow: 0 0 0 3px rgba(16,185,129,0.12); }
+
+        .pw-toggle {
+            position: absolute; right: 0.8rem; top: 50%;
+            transform: translateY(-50%);
+            background: none; border: none; cursor: pointer;
+            font-size: 1rem; color: var(--text-muted);
+            padding: 0; transition: color 0.2s;
+        }
+        .pw-toggle:hover { color: var(--blue); }
+
+        .field-error {
+            font-size: 0.78rem; color: #f87171; margin-top: 0.3rem;
+            display: none;
+        }
+        .field-error.visible { display: block; }
+
+        /* ===== STATUS BANNER ===== */
+        .status-banner {
+            display: none;
+            border-radius: 0.65rem;
+            padding: 0.65rem 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.87rem;
+            font-weight: 600;
+            text-align: center;
+        }
+        .status-banner.visible { display: block; animation: fadeInUp 0.25s ease; }
+        .status-banner.success { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25); color: #34d399; }
+        .status-banner.error   { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.25); color: #f87171; }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.72rem 1.4rem;
+            border-radius: 0.7rem;
+            font-size: 0.93rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #06b6d4, #2563eb);
+            background-size: 200% 200%;
+            animation: gradientShift 4s ease infinite;
+            color: white;
+            box-shadow: 0 6px 20px rgba(37,99,235,0.3);
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+        .btn-primary:hover:not(:disabled) { box-shadow: 0 8px 28px rgba(37,99,235,0.5); transform: translateY(-1px); }
+
+        .btn-danger {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.3);
+            color: #f87171;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: rgba(239,68,68,0.2);
+            border-color: rgba(239,68,68,0.5);
+        }
+
+        /* ===== AVATAR PICKER ===== */
+        .upload-progress { display: none; }
+
+        /* ===== DELETE MODAL ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(6px);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: #111827;
+            border: 1px solid rgba(239,68,68,0.3);
+            border-radius: 1.25rem;
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+            animation: fadeInUp 0.3s ease;
+            text-align: center;
+        }
+        .modal-icon { font-size: 3rem; margin-bottom: 1rem; }
+        .modal-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 0.5rem; color: #f87171; }
+        .modal-body { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.6; }
+        .modal-body strong { color: var(--text); }
+        .modal-actions { display: flex; gap: 0.75rem; }
+        .modal-actions .btn { flex: 1; }
+        .btn-cancel {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+        }
+        .btn-cancel:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+
+        /* ===== DIVIDER ===== */
+        .divider {
+            height: 1px;
+            background: var(--glass-border);
+            margin: 1.25rem 0;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 480px) {
+            .topbar { padding: 0.75rem 1rem; }
+            .page-wrap { padding: 1.5rem 1rem 3rem; }
+            .card { padding: 1.35rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background -->
+    <div class="bg-scene">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="bg-grid"></div>
+
+    <!-- Delete Account Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <div class="modal-icon">⚠️</div>
+            <div class="modal-title">Delete Account?</div>
+            <div class="modal-body">
+                This will <strong>permanently delete</strong> your account and all associated data. This action <strong>cannot be undone</strong>.
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDeleteAccount()">Delete Forever</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Topbar -->
+    <div class="topbar">
+        <a href="index.html" class="topbar-brand">
+            <div class="topbar-icon">⚡</div>
+            <span class="topbar-name">YZ Smart Solutions</span>
+        </a>
+        <div class="topbar-actions">
+            <a href="index.html" class="topbar-btn">← Home</a>
+            <button class="topbar-btn danger" onclick="signOutUser()">🚪 Logout</button>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="page-wrap">
+
+        <!-- Avatar -->
+        <div class="avatar-section">
+            <div class="avatar-wrap">
+                <div class="avatar-placeholder" id="avatarPlaceholder">🧑</div>
+            </div>
+            <p class="avatar-picker-label">Choose your avatar</p>
+            <div class="avatar-picker" id="avatarPicker">
+                <div class="avatar-option" data-avatar="🧑" onclick="selectAvatar('🧑', this)" title="Person">🧑</div>
+                <div class="avatar-option" data-avatar="👩" onclick="selectAvatar('👩', this)" title="Woman">👩</div>
+                <div class="avatar-option" data-avatar="🧔" onclick="selectAvatar('🧔', this)" title="Bearded">🧔</div>
+                <div class="avatar-option" data-avatar="🦸" onclick="selectAvatar('🦸', this)" title="Hero">🦸</div>
+                <div class="avatar-option" data-avatar="🤖" onclick="selectAvatar('🤖', this)" title="Robot">🤖</div>
+            </div>
+            <div class="profile-name" id="profileName">Loading…</div>
+            <div class="profile-email" id="profileEmail"></div>
+            <div class="profile-badge" id="profileBadge" style="display:none">
+                <span>👑</span> <span id="profileBadgeText">Member</span>
+            </div>
+        </div>
+
+        <!-- Update Name -->
+        <div class="card">
+            <div class="card-title"><span class="icon">👤</span> Profile Info</div>
+            <div class="status-banner" id="nameStatus"></div>
+
+            <div class="field">
+                <label class="field-label" for="inputName">Display Name</label>
+                <div class="field-wrap">
+                    <span class="field-icon">👤</span>
+                    <input type="text" id="inputName" class="field-input" placeholder="Your full name">
+                </div>
+                <div class="field-error" id="nameErr">Please enter at least 2 characters.</div>
+            </div>
+
+            <button class="btn btn-primary" onclick="updateName()">Save Name</button>
+        </div>
+
+        <!-- Change Password -->
+        <div class="card">
+            <div class="card-title"><span class="icon">🔒</span> Change Password</div>
+            <div class="status-banner" id="pwStatus"></div>
+
+            <div class="field">
+                <label class="field-label" for="newPw">New Password</label>
+                <div class="field-wrap">
+                    <span class="field-icon">🔒</span>
+                    <input type="password" id="newPw" class="field-input" placeholder="Min. 8 characters"
+                           oninput="checkPwMatch()">
+                    <button class="pw-toggle" type="button" onclick="togglePw('newPw',this)">👁</button>
+                </div>
+                <div class="field-error" id="newPwErr">Password must be at least 8 characters.</div>
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="confirmPw">Confirm New Password</label>
+                <div class="field-wrap">
+                    <span class="field-icon">🔐</span>
+                    <input type="password" id="confirmPw" class="field-input" placeholder="Repeat new password"
+                           oninput="checkPwMatch()">
+                    <button class="pw-toggle" type="button" onclick="togglePw('confirmPw',this)">👁</button>
+                </div>
+                <div class="field-error" id="confirmPwErr">Passwords do not match.</div>
+            </div>
+
+            <button class="btn btn-primary" onclick="updatePassword()">Update Password</button>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card">
+            <div class="card-title"><span class="icon">⚠️</span> Danger Zone</div>
+            <div class="status-banner" id="deleteStatus"></div>
+            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:0.75rem; line-height:1.6;">
+                Permanently delete your account and all your data. This cannot be undone.
+            </p>
+            <button class="btn btn-danger" onclick="openDeleteModal()">🗑 Delete My Account</button>
+        </div>
+
+    </div>
+
+    <script>
+        /* ============================
+           SUPABASE INIT
+           ============================ */
+        const SUPABASE_URL  = 'https://kvhxhcdvydfsqiqvgjoi.supabase.co';
+        const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aHhoY2R2eWRmc3FpcXZnam9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODUwODgsImV4cCI6MjA5MTE2MTA4OH0.ne_VnYRXAmgvpgDdMKHl7aj2B8ripNlC5xUqnDo7Xc4';
+
+        const _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+        let _currentUser = null;
+
+        /* ============================
+           LOAD SESSION
+           ============================ */
+        async function init() {
+            const { data: { session } } = await _sb.auth.getSession();
+            if (!session) {
+                window.location.href = 'login.html';
+                return;
+            }
+            _currentUser = session.user;
+            renderProfile(_currentUser);
+        }
+
+        function renderProfile(user) {
+            const meta   = user.user_metadata || {};
+            const name   = meta.full_name || meta.name || user.email.split('@')[0];
+            const email  = user.email;
+            const avatar = meta.avatar || '🧑';
+
+            document.getElementById('profileName').textContent  = name;
+            document.getElementById('profileEmail').textContent = email;
+            document.getElementById('inputName').value          = name;
+
+            // Show saved avatar
+            document.getElementById('avatarPlaceholder').textContent = avatar;
+            const saved = document.querySelector(`[data-avatar="${avatar}"]`);
+            if (saved) saved.classList.add('selected');
+
+            // badge
+            const badge = document.getElementById('profileBadge');
+            badge.style.display = 'inline-flex';
+            document.getElementById('profileBadgeText').textContent = 'Member';
+        }
+
+        /* ============================
+           AVATAR PICKER
+           ============================ */
+        function selectAvatar(emoji, el) {
+            // Deselect all
+            document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('avatarPlaceholder').textContent = emoji;
+
+            // Save to Supabase user metadata
+            _sb.auth.updateUser({ data: { avatar: emoji } });
+        }
+
+        /* ============================
+           UPDATE NAME
+           ============================ */
+        async function updateName() {
+            const name = document.getElementById('inputName').value.trim();
+            const err  = document.getElementById('nameErr');
+
+            if (name.length < 2) {
+                err.classList.add('visible');
+                return;
+            }
+            err.classList.remove('visible');
+
+            const btn = event.currentTarget;
+            btn.disabled    = true;
+            btn.textContent = 'Saving…';
+
+            const { error } = await _sb.auth.updateUser({
+                data: { full_name: name }
+            });
+
+            btn.disabled    = false;
+            btn.textContent = 'Save Name';
+
+            if (error) {
+                showStatus('nameStatus', '❌ ' + error.message, 'error');
+            } else {
+                document.getElementById('profileName').textContent = name;
+                const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+                const ph = document.getElementById('avatarPlaceholder');
+                if (!ph.querySelector('img')) ph.textContent = initials;
+                showStatus('nameStatus', '✅ Name updated!', 'success');
+            }
+        }
+
+        /* ============================
+           PASSWORD VALIDATION
+           ============================ */
+        function checkPwMatch() {
+            const pw   = document.getElementById('newPw').value;
+            const conf = document.getElementById('confirmPw').value;
+
+            const newPwErr   = document.getElementById('newPwErr');
+            const confPwErr  = document.getElementById('confirmPwErr');
+            const newPwInput = document.getElementById('newPw');
+            const confInput  = document.getElementById('confirmPw');
+
+            if (pw.length > 0 && pw.length < 8) {
+                newPwInput.classList.add('is-error');
+                newPwErr.classList.add('visible');
+            } else {
+                newPwInput.classList.remove('is-error');
+                newPwErr.classList.remove('visible');
+            }
+
+            if (conf.length > 0 && conf !== pw) {
+                confInput.classList.add('is-error');
+                confPwErr.classList.add('visible');
+            } else {
+                confInput.classList.remove('is-error');
+                confPwErr.classList.remove('visible');
+            }
+        }
+
+        /* ============================
+           UPDATE PASSWORD
+           ============================ */
+        async function updatePassword() {
+            const pw   = document.getElementById('newPw').value;
+            const conf = document.getElementById('confirmPw').value;
+
+            if (pw.length < 8) {
+                document.getElementById('newPwErr').classList.add('visible');
+                return;
+            }
+            if (pw !== conf) {
+                document.getElementById('confirmPwErr').classList.add('visible');
+                return;
+            }
+
+            const btn = event.currentTarget;
+            btn.disabled    = true;
+            btn.textContent = 'Updating…';
+
+            const { error } = await _sb.auth.updateUser({ password: pw });
+
+            btn.disabled    = false;
+            btn.textContent = 'Update Password';
+
+            if (error) {
+                showStatus('pwStatus', '❌ ' + error.message, 'error');
+            } else {
+                document.getElementById('newPw').value      = '';
+                document.getElementById('confirmPw').value  = '';
+                showStatus('pwStatus', '✅ Password updated successfully!', 'success');
+            }
+        }
+
+        /* ============================
+           DELETE ACCOUNT
+           ============================ */
+        function openDeleteModal()  { document.getElementById('deleteModal').classList.add('open'); }
+        function closeDeleteModal() { document.getElementById('deleteModal').classList.remove('open'); }
+
+        async function confirmDeleteAccount() {
+            const btn = document.getElementById('confirmDeleteBtn');
+            btn.disabled    = true;
+            btn.textContent = 'Deleting…';
+
+            const { data: { session } } = await _sb.auth.getSession();
+            if (!session) {
+                closeDeleteModal();
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const res = await fetch(
+                'https://kvhxhcdvydfsqiqvgjoi.supabase.co/functions/v1/delete-user',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + session.access_token,
+                        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aHhoY2R2eWRmc3FpcXZnam9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODUwODgsImV4cCI6MjA5MTE2MTA4OH0.ne_VnYRXAmgvpgDdMKHl7aj2B8ripNlC5xUqnDo7Xc4',
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
+
+            btn.disabled    = false;
+            btn.textContent = 'Delete Forever';
+            closeDeleteModal();
+
+            if (!res.ok) {
+                let errMsg = 'HTTP ' + res.status;
+                try {
+                    const body = await res.json();
+                    errMsg = body.error || body.message || errMsg;
+                } catch (_) {
+                    try { errMsg = await res.text() || errMsg; } catch (_) {}
+                }
+                showStatus('deleteStatus', '❌ ' + errMsg, 'error');
+            } else {
+                await _sb.auth.signOut();
+                window.location.href = 'index.html';
+            }
+        }
+
+        /* ============================
+           SIGN OUT
+           ============================ */
+        async function signOutUser() {
+            await _sb.auth.signOut();
+            window.location.href = 'login.html';
+        }
+
+        /* ============================
+           HELPERS
+           ============================ */
+        function showStatus(id, msg, type) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.className = 'status-banner visible ' + type;
+            setTimeout(() => { el.className = 'status-banner'; }, 5000);
+        }
+
+        function togglePw(id, btn) {
+            const input = document.getElementById(id);
+            const hide  = input.type === 'password';
+            input.type  = hide ? 'text' : 'password';
+            btn.textContent = hide ? '🙈' : '👁';
+        }
+
+        // Close modal on overlay click
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if (e.target === this) closeDeleteModal();
+        });
+
+        init();
+    </script>
+</body>
+</html>

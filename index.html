@@ -16,7 +16,6 @@
             line-height: 1.6;
             color: #333;
             overflow-x: hidden;
-            perspective: 1000px;
         }
 
         html {
@@ -1166,6 +1165,10 @@
             box-shadow: 0 12px 24px rgba(37, 99, 235, 0.15);
         }
 
+        .contact-info-card:hover .contact-info-icon {
+            transform: rotate(360deg);
+        }
+
         .contact-info-icon {
             width: 50px;
             height: 50px;
@@ -1176,6 +1179,7 @@
             justify-content: center;
             font-size: 1.5rem;
             margin-bottom: 1rem;
+            transition: transform 0.6s ease;
         }
 
         .contact-info-card h3 {
@@ -2502,7 +2506,7 @@
             inset: 0;
             background: rgba(0, 0, 0, 0.65);
             backdrop-filter: blur(8px);
-            z-index: 9000;
+            z-index: 20000;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -2687,7 +2691,7 @@
            AI CHAT WIDGET
            ========================================== */
         .ai-chat-toggle {
-            position: fixed;
+            position: fixed !important;
             bottom: 2rem;
             left: 2rem;
             width: 60px;
@@ -2748,6 +2752,17 @@
             transform: scale(1) translateY(0);
         }
 
+        /* ── Scrollbar colour-change ── */
+        :root { --sb-thumb: #2563eb; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.06); }
+        ::-webkit-scrollbar-thumb {
+            background: var(--sb-thumb);
+            border-radius: 4px;
+            transition: background 0.4s ease;
+        }
+        ::-webkit-scrollbar-thumb:hover { filter: brightness(1.2); }
+
         .ai-chat-header {
             background: linear-gradient(135deg, #7c3aed, #2563eb);
             padding: 1rem 1.2rem;
@@ -2757,6 +2772,24 @@
             gap: 0.75rem;
             flex-shrink: 0;
         }
+        .ai-new-chat-btn {
+            margin-left: auto;
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 20px;
+            padding: 0.3rem 0.7rem;
+            color: white;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            letter-spacing: 0.02em;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .ai-new-chat-btn:hover { background: rgba(255,255,255,0.32); }
         .ai-chat-avatar {
             width: 40px; height: 40px; border-radius: 50%;
             background: rgba(255,255,255,0.2);
@@ -2872,6 +2905,7 @@
             .ai-chat-toggle { left: 1rem; bottom: 1rem; width: 52px; height: 52px; }
         }
     </style>
+    <script src="supabase.min.js"></script>
 </head>
 <body>
     <!-- Header -->
@@ -2999,7 +3033,7 @@
                 <li><a href="#tools">Tools</a></li>
                 <li><a href="#about">About</a></li>
                 <li><a href="#contact">Contact</a></li>
-                <li><button class="nav-login-btn" onclick="openAuth()">🔐 Login</button></li>
+                <li><a href="login.html" class="nav-login-btn" style="text-decoration:none;">🔐 Login</a></li>
                 <li><button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button></li>
             </ul>
 
@@ -3021,7 +3055,7 @@
                 <li><a href="#about" onclick="closeMenu()">About</a></li>
                 <li><a href="#contact" onclick="closeMenu()">Contact</a></li>
                 <li style="padding: 0.75rem 2rem;">
-                    <button class="nav-login-btn" onclick="openAuth(); closeMenu();" style="width: 100%;">🔐 Login / Sign Up</button>
+                    <a href="login.html" class="nav-login-btn" style="text-decoration:none; display:block; width:100%; text-align:center;">🔐 Login / Sign Up</a>
                 </li>
                 <li style="padding: 1rem 2rem; text-align: center;">
                     <button class="theme-btn" onclick="toggleTheme()" id="themeBtnMobile" style="margin: 0 auto;">🌙</button>
@@ -3337,8 +3371,9 @@
 
                             <div class="showcase-right">
                                 <div class="showcase-image-wrapper">
-                                    <div class="showcase-image" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.3), rgba(6, 182, 212, 0.3)); display: flex; align-items: center; justify-content: center;">
-                                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&q=80" alt="Website Development" style="width: 100%; height: 100%; object-fit: cover; border-radius: 1rem;">
+                                    <div class="showcase-image" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.3), rgba(6, 182, 212, 0.3)); display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                                        <!-- <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&q=80" alt="Website Development" style="width: 100%; height: 100%; object-fit: cover; border-radius: 1rem;"> -->
+                                        <video src="assets/animations/website_development.mp4" autoplay loop muted playsinline style="width: 100%; height: 100%; object-fit: cover; border-radius: 1rem;"></video>
                                     </div>
                                     <div class="showcase-border"></div>
                                     <div class="showcase-stat showcase-stat-top">
@@ -3729,17 +3764,7 @@
         </div>
     </div>
 
-    <!-- ==========================================
-         AI CHAT WIDGET
-         ========================================== -->
-    <button class="ai-chat-toggle" id="aiChatToggle" onclick="toggleChat()" title="Chat with YZ AI Assistant">
-        <svg class="icon-chat" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
-            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
-        </svg>
-        <svg class="icon-close" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
-            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-        </svg>
-    </button>
+    <!-- AI chat widget below is at end of body -->
 
     <div class="ai-chat-panel" id="aiChatPanel">
         <div class="ai-chat-header">
@@ -3751,6 +3776,9 @@
                 <h4>YZ AI Assistant</h4>
                 <p>Online &middot; Typically replies instantly</p>
             </div>
+            <button class="ai-new-chat-btn" onclick="startNewChat()" title="Start a new conversation">
+                &#x21BB; New Chat
+            </button>
         </div>
 
         <div class="ai-chat-messages" id="aiMessages">
@@ -3969,22 +3997,149 @@
             btn.textContent = isHidden ? '🙈' : '👁';
         }
 
-        function submitLogin() {
+        /* ==========================================
+           SUPABASE AUTH
+           ========================================== */
+        const SUPABASE_URL  = 'https://kvhxhcdvydfsqiqvgjoi.supabase.co';
+        const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aHhoY2R2eWRmc3FpcXZnam9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODUwODgsImV4cCI6MjA5MTE2MTA4OH0.ne_VnYRXAmgvpgDdMKHl7aj2B8ripNlC5xUqnDo7Xc4';
+        const ADMIN_EMAIL   = 'yz.secure.admin@yzsmart.com';
+
+        let _sb = null;
+        try {
+            _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+        } catch(e) {
+            console.error('Supabase init failed:', e);
+        }
+
+        function setNavLoggedIn(email) {
+            const loginBtn = document.querySelector('.nav-login-btn');
+            if (loginBtn) {
+                loginBtn.textContent = '� Profile';
+                loginBtn.title = 'Signed in as ' + email;
+                loginBtn.onclick = null;
+                loginBtn.href = 'profile.html';
+            }
+            // Add logout button next to profile if not already added
+            if (!document.getElementById('navLogoutBtn')) {
+                const btn = document.createElement('a');
+                btn.id        = 'navLogoutBtn';
+                btn.href      = '#';
+                btn.textContent = '🚪 Logout';
+                btn.title     = 'Sign out';
+                btn.className = loginBtn.className;
+                btn.style.cssText = 'margin-left:0.5rem;';
+                btn.onclick   = (e) => { e.preventDefault(); signOutUser(); };
+                loginBtn.parentNode.insertBefore(btn, loginBtn.nextSibling);
+            }
+        }
+
+        function setNavLoggedOut() {
+            const loginBtn = document.querySelector('.nav-login-btn');
+            if (loginBtn) {
+                loginBtn.textContent = '🔐 Login';
+                loginBtn.href = 'login.html';
+                loginBtn.onclick = null;
+                loginBtn.title = '';
+            }
+            const logoutBtn = document.getElementById('navLogoutBtn');
+            if (logoutBtn) logoutBtn.remove();
+        }
+
+        async function signOutUser() {
+            if (_sb) await _sb.auth.signOut();
+            setNavLoggedOut();
+        }
+
+        // Restore session on page load
+        if (_sb) {
+            _sb.auth.getSession().then(({ data: { session } }) => {
+                if (session) setNavLoggedIn(session.user.email);
+            });
+        }
+
+        async function submitLogin() {
             const emailOk = validateAuthField('loginEmail', 'loginEmailErr', 'email');
             const pwOk    = validateAuthField('loginPw',    'loginPwErr',    'password');
             if (!emailOk || !pwOk) return;
-            document.getElementById('loginSuccess').classList.add('visible');
-            setTimeout(closeAuth, 2000);
+
+            if (!_sb) {
+                alert('Auth service unavailable. Please refresh and try again.');
+                return;
+            }
+
+            const email    = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPw').value;
+            const btn      = document.querySelector('#loginForm .auth-submit');
+            const errEl    = document.getElementById('loginSuccess');
+
+            btn.disabled   = true;
+            btn.textContent = 'Signing in…';
+
+            const { data, error } = await _sb.auth.signInWithPassword({ email, password });
+
+            btn.disabled   = false;
+            btn.textContent = 'Sign In →';
+
+            if (error) {
+                errEl.textContent = '❌ ' + error.message;
+                errEl.classList.add('visible');
+                errEl.style.color = '#ef4444';
+                return;
+            }
+
+            errEl.textContent = '✅ Signed in!';
+            errEl.style.color = '';
+            errEl.classList.add('visible');
+
+            if (email === ADMIN_EMAIL) {
+                setTimeout(() => { window.location.href = 'admin.html'; }, 800);
+            } else {
+                setNavLoggedIn(email);
+                setTimeout(closeAuth, 1500);
+            }
         }
 
-        function submitSignup() {
+        async function submitSignup() {
             const nameOk    = validateAuthField('signupName',  'signupNameErr',  'name');
             const emailOk   = validateAuthField('signupEmail', 'signupEmailErr', 'email');
             const pwOk      = validateAuthField('signupPw',    'signupPwErr',    'password');
             const confirmOk = validateConfirm();
             if (!nameOk || !emailOk || !pwOk || !confirmOk) return;
-            document.getElementById('signupSuccess').classList.add('visible');
-            setTimeout(closeAuth, 2500);
+
+            if (!_sb) {
+                alert('Auth service unavailable. Please refresh and try again.');
+                return;
+            }
+
+            const email    = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPw').value;
+            const name     = document.getElementById('signupName').value.trim();
+            const btn      = document.querySelector('#signupForm .auth-submit');
+            const errEl    = document.getElementById('signupSuccess');
+
+            btn.disabled    = true;
+            btn.textContent = 'Creating account…';
+
+            const { data, error } = await _sb.auth.signUp({
+                email,
+                password,
+                options: { data: { full_name: name } }
+            });
+
+            btn.disabled    = false;
+            btn.textContent = 'Create Account →';
+
+            if (error) {
+                errEl.textContent = '❌ ' + error.message;
+                errEl.classList.add('visible');
+                errEl.style.color = '#ef4444';
+                return;
+            }
+
+            errEl.textContent = '✅ Account created! Check your email to confirm.';
+            errEl.style.color = '';
+            errEl.classList.add('visible');
+            setTimeout(closeAuth, 3000);
         }
 
         /* ==========================================
@@ -4055,18 +4210,39 @@
             if (el) el.remove();
         }
 
-        function sendChatMessage() {
+        const CHAT_URL  = 'https://kvhxhcdvydfsqiqvgjoi.supabase.co/functions/v1/chat';
+        const CHAT_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aHhoY2R2eWRmc3FpcXZnam9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODUwODgsImV4cCI6MjA5MTE2MTA4OH0.ne_VnYRXAmgvpgDdMKHl7aj2B8ripNlC5xUqnDo7Xc4';
+        const chatHistory = [];
+
+        async function sendChatMessage() {
             const input = document.getElementById('aiInput');
             const text = input.value.trim();
             if (!text) return;
             appendMessage(text, 'user');
             input.value = '';
             input.style.height = 'auto';
+            chatHistory.push({ role: 'user', content: text });
+            if (chatHistory.length > 12) chatHistory.splice(0, 2);
             showTyping();
-            setTimeout(function() {
+            try {
+                const res = await fetch(CHAT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type':  'application/json',
+                        'Authorization': `Bearer ${CHAT_ANON}`,
+                        'apikey':        CHAT_ANON,
+                    },
+                    body: JSON.stringify({ message: text, history: chatHistory.slice(0, -1) }),
+                });
+                const data  = await res.json();
                 hideTyping();
-                appendMessage(getAIResponse(text), 'ai');
-            }, 800 + Math.random() * 600);
+                const reply = data.reply || "Sorry, I couldn't respond right now. Please try again.";
+                appendMessage(reply, 'ai');
+                chatHistory.push({ role: 'assistant', content: reply });
+            } catch (_err) {
+                hideTyping();
+                appendMessage("Sorry, I'm having trouble connecting right now. Please try again shortly.", 'ai');
+            }
         }
 
         function sendQuickReply(text) {
@@ -4094,6 +4270,74 @@
             panel.classList.toggle('open');
             toggle.classList.toggle('open');
         }
+
+        // ===== SCROLL PROGRESS INDICATOR + SCROLLBAR COLOUR =====
+        (function() {
+            const bar = document.getElementById('scrollProgressBar');
+            const sections = [
+                { id: 'home',                color: 'linear-gradient(to bottom, #2563eb, #06b6d4)', solid: '#2563eb' },
+                { id: 'services',            color: 'linear-gradient(to bottom, #06b6d4, #0ea5e9)', solid: '#06b6d4' },
+                { id: 'tools',               color: 'linear-gradient(to bottom, #7c3aed, #2563eb)', solid: '#7c3aed' },
+                { id: 'interactive-showcase',color: 'linear-gradient(to bottom, #4f46e5, #7c3aed)', solid: '#4f46e5' },
+                { id: 'about',               color: 'linear-gradient(to bottom, #10b981, #2563eb)', solid: '#10b981' },
+                { id: 'contact',             color: 'linear-gradient(to bottom, #10b981, #06b6d4)', solid: '#0ea5e9' },
+            ];
+            function updateProgress() {
+                const scrollTop  = window.scrollY;
+                const docHeight  = document.documentElement.scrollHeight - window.innerHeight;
+                const progress   = docHeight > 0 ? scrollTop / docHeight : 0;
+                bar.style.height = (progress * 100) + '%';
+                // determine active section
+                let activeColor = sections[0].color;
+                let activeSolid = sections[0].solid;
+                for (const s of sections) {
+                    const el = document.getElementById(s.id);
+                    if (!el) continue;
+                    const rect = el.getBoundingClientRect();
+                    if (rect.top <= window.innerHeight / 2) { activeColor = s.color; activeSolid = s.solid; }
+                }
+                bar.style.background = activeColor;
+                // update native scrollbar thumb colour
+                document.documentElement.style.setProperty('--sb-thumb', activeSolid);
+            }
+            window.addEventListener('scroll', updateProgress, { passive: true });
+            updateProgress();
+        })();
+
+        // ===== NEW CHAT =====
+        function startNewChat() {
+            document.getElementById('aiMessages').innerHTML = `
+                <div class="chat-msg ai">
+                    <div class="chat-msg-avatar">AI</div>
+                    <div><div class="chat-bubble">&#x1F44B; Hi! I'm the YZ Smart Solutions AI Assistant. I can help you with information about our services, pricing, and more.<br><br>What can I help you with today?</div></div>
+                </div>
+                <div class="chat-time" style="margin-left:36px;">Just now</div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-left:36px;" id="quickReplies">
+                    <button onclick="sendQuickReply('What services do you offer?')" style="padding:0.35rem 0.75rem;background:#f1f5f9;border:1px solid #e5e7eb;border-radius:50px;font-size:0.75rem;cursor:pointer;color:#374151;transition:all 0.2s;font-family:inherit;">&#x1F6E0; Our Services</button>
+                    <button onclick="sendQuickReply('How can I contact you?')" style="padding:0.35rem 0.75rem;background:#f1f5f9;border:1px solid #e5e7eb;border-radius:50px;font-size:0.75rem;cursor:pointer;color:#374151;transition:all 0.2s;font-family:inherit;">&#x1F4DE; Contact Info</button>
+                    <button onclick="sendQuickReply('Tell me about your pricing')" style="padding:0.35rem 0.75rem;background:#f1f5f9;border:1px solid #e5e7eb;border-radius:50px;font-size:0.75rem;cursor:pointer;color:#374151;transition:all 0.2s;font-family:inherit;">&#x1F4B0; Pricing</button>
+                </div>
+            `;
+            document.getElementById('aiInput').value = '';
+        }
     </script>
+
+    <!-- ==========================================
+         AI CHAT WIDGET (fixed, last in body)
+         ========================================== -->
+    <button class="ai-chat-toggle" id="aiChatToggle" onclick="toggleChat()" title="Chat with YZ AI Assistant">
+        <svg class="icon-chat" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
+        </svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+        </svg>
+    </button>
+
+    <!-- Scroll Progress Indicator -->
+    <div id="scrollProgressTrack" style="position:fixed;top:0;right:0;width:5px;height:100vh;background:rgba(255,255,255,0.08);z-index:9999;pointer-events:none;">
+        <div id="scrollProgressBar" style="width:100%;height:0%;background:linear-gradient(to bottom,#2563eb,#06b6d4);border-radius:0 0 4px 4px;transition:height 0.1s linear,background 0.5s ease;"></div>
+    </div>
+
 </body>
 </html>

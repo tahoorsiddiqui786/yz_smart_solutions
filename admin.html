@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel — YZ Smart Solutions</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --blue: #2563eb;
+            --cyan: #06b6d4;
+            --bg: #0f0f0f;
+            --bg2: #111827;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+            .brand-icon {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        /* ===== DASHBOARD VIEW ===== */
+        #dashboardView {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column;
+        }
+
+        /* ---- Header ---- */
+        .admin-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 15, 15, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 0 1.75rem;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-brand .brand-icon {
+            width: 34px;
+            height: 34px;
+            font-size: 1rem;
+        }
+
+        .header-brand h2 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .header-brand .pipe {
+            color: rgba(255,255,255,0.2);
+            font-weight: 300;
+        }
+
+        .header-brand .sub-label {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.28);
+            border-radius: 8px;
+            color: #fca5a5;
+            padding: 0.45rem 1rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.22);
+            transform: translateY(-1px);
+        }
+
+        /* ---- Main Content ---- */
+        .admin-main {
+            flex: 1;
+            padding: 2rem 1.75rem;
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* ---- Stats Row ---- */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .stat-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(37, 99, 235, 0.45);
+            box-shadow: 0 16px 40px rgba(37, 99, 235, 0.15);
+        }
+
+        .stat-icon {
+            font-size: 1.6rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.1;
+        }
+
+        .stat-sub {
+            font-size: 0.75rem;
+            color: rgba(148, 163, 184, 0.6);
+            margin-top: 0.3rem;
+        }
+
+        /* ---- Glass Card ---- */
+        .glass-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .glass-card h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        /* ---- Form Fields ---- */
+        .field-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .field-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.45rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .field-group input,
+        .field-group textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: var(--text);
+            font-size: 0.92rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .field-group textarea {
+            min-height: 100px;
+        }
+
+        .field-group input:focus,
+        .field-group textarea:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+        }
+
+        .field-group input::placeholder,
+        .field-group textarea::placeholder {
+            color: rgba(148, 163, 184, 0.4);
+        }
+
+        /* ---- Channel Toggle ---- */
+        .channel-toggle {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .channel-btn {
+            padding: 0.5rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-family: inherit;
+        }
+
+        .channel-btn:hover {
+            border-color: rgba(37, 99, 235, 0.5);
+            color: var(--text);
+            background: rgba(37, 99, 235, 0.08);
+        }
+
+        .channel-btn.active {
+            background: linear-gradient(135deg, rgba(37,99,235,0.25), rgba(6,182,212,0.25));
+            border-color: var(--blue);
+            color: #fff;
+        }
+
+        /* ---- File Upload ---- */
+        .file-upload-area {
+            border: 2px dashed rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            position: relative;
+        }
+
+        .file-upload-area:hover,
+        .file-upload-area.dragover {
+            border-color: var(--blue);
+            background: rgba(37, 99, 235, 0.07);
+        }
+
+        .file-upload-area input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            font-size: 2.2rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .file-upload-area p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+
+        .upload-hint {
+            font-size: 0.75rem;
+            color: rgba(148, 163, 184, 0.5);
+            margin-top: 0.3rem;
+        }
+
+        /* ---- File Preview ---- */
+        .file-preview {
+            display: none;
+            margin-top: 1rem;
+        }
+
+        .file-preview.show {
+            display: block;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .file-info-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.7rem 1rem;
+            background: rgba(37, 99, 235, 0.1);
+            border: 1px solid rgba(37, 99, 235, 0.28);
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+        }
+
+        .file-info-bar .file-name {
+            font-weight: 600;
+            font-size: 0.88rem;
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .file-info-bar .file-count {
+            font-size: 0.78rem;
+            color: var(--cyan);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .contacts-table-wrap {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .contacts-preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.83rem;
+        }
+
+        .contacts-preview-table th {
+            background: rgba(37, 99, 235, 0.18);
+            padding: 0.55rem 1rem;
+            text-align: left;
+            font-weight: 700;
+            color: var(--cyan);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .contacts-preview-table td {
+            padding: 0.5rem 1rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-muted);
+        }
+
+        .contacts-preview-table tr:hover td {
+            background: rgba(255,255,255,0.03);
+            color: var(--text);
+        }
+
+        .docx-placeholder {
+            padding: 1rem;
+            background: rgba(6, 182, 212, 0.08);
+            border: 1px solid rgba(6, 182, 212, 0.25);
+            border-radius: 10px;
+            color: var(--cyan);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        /* ---- Send Button ---- */
+        .btn-send {
+            width: 100%;
+            padding: 0.9rem;
+            background: linear-gradient(135deg, var(--blue), var(--cyan), var(--blue));
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1.5rem;
+            letter-spacing: 0.02em;
+            font-family: inherit;
+        }
+
+        .btn-send:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 32px rgba(37, 99, 235, 0.45);
+        }
+
+        .btn-send:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ---- Send Status ---- */
+        .send-status {
+            display: none;
+            margin-top: 1rem;
+            padding: 0.9rem 1rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .send-status.sending {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(37, 99, 235, 0.13);
+            border: 1px solid rgba(37, 99, 235, 0.28);
+            color: #93c5fd;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .send-status.done {
+            display: block;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.28);
+            color: #86efac;
+            text-align: center;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .spinner {
+            width: 17px;
+            height: 17px;
+            border: 2px solid rgba(147, 197, 253, 0.25);
+            border-top-color: #93c5fd;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            flex-shrink: 0;
+        }
+
+        /* ---- Campaign History Table ---- */
+        .history-table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.87rem;
+        }
+
+        .history-table thead tr {
+            background: rgba(37, 99, 235, 0.13);
+        }
+
+        .history-table th {
+            padding: 0.8rem 1.2rem;
+            text-align: left;
+            font-weight: 700;
+            color: var(--cyan);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            white-space: nowrap;
+        }
+
+        .history-table td {
+            padding: 0.85rem 1.2rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .history-table tbody tr:nth-child(even) td {
+            background: rgba(255, 255, 255, 0.018);
+        }
+
+        .history-table tbody tr:hover td {
+            background: rgba(37, 99, 235, 0.07);
+            color: var(--text);
+        }
+
+        /* ---- Badges ---- */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.22rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.73rem;
+            font-weight: 700;
+        }
+
+        .badge-sent {
+            background: rgba(34, 197, 94, 0.13);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.28);
+        }
+
+        .badge-sms {
+            background: rgba(37, 99, 235, 0.18);
+            color: #93c5fd;
+            border: 1px solid rgba(37, 99, 235, 0.28);
+        }
+
+        .badge-whatsapp {
+            background: rgba(34, 197, 94, 0.13);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.28);
+        }
+
+        .badge-both {
+            background: rgba(6, 182, 212, 0.13);
+            color: #67e8f9;
+            border: 1px solid rgba(6, 182, 212, 0.28);
+        }
+
+        /* ===== CAMPAIGN STEP LABELS ===== */
+        .campaign-step-label {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 1rem;
+        }
+
+        .campaign-step-label::before {
+            content: attr(data-step);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--cyan);
+            color: #0f0f0f;
+            font-size: 0.7rem;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .campaign-divider {
+            border: none;
+            border-top: 1px solid var(--glass-border);
+            margin: 1.75rem 0;
+        }
+
+        /* ===== CONTACTS MANAGER ===== */
+        .add-contact-row {
+            display: flex;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .add-contact-row input {
+            flex: 1;
+            min-width: 120px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 0.65rem 0.9rem;
+            color: var(--text);
+            font-size: 0.88rem;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .add-contact-row input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.18);
+        }
+
+        .add-contact-row input::placeholder {
+            color: rgba(148,163,184,0.4);
+        }
+
+        .btn-add-contact {
+            padding: 0.65rem 1.2rem;
+            background: linear-gradient(135deg, var(--blue), var(--cyan));
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            font-family: inherit;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-add-contact:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(37,99,235,0.35);
+        }
+
+        .add-contact-error {
+            display: none;
+            font-size: 0.8rem;
+            color: #fca5a5;
+            margin-bottom: 0.75rem;
+            padding: 0.45rem 0.75rem;
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.25);
+            border-radius: 8px;
+        }
+
+        .add-contact-error.show { display: block; }
+
+        .contacts-meta {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .contacts-count-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .contacts-count-label strong { color: var(--cyan); }
+
+        .contacts-list-wrap {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .contacts-list-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .contacts-list-table th {
+            background: rgba(37,99,235,0.13);
+            padding: 0.65rem 1rem;
+            text-align: left;
+            font-weight: 700;
+            color: var(--cyan);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+        }
+
+        .contacts-list-table td {
+            padding: 0.65rem 1rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            vertical-align: middle;
+        }
+
+        .contacts-list-table tbody tr:hover td {
+            background: rgba(37,99,235,0.06);
+            color: var(--text);
+        }
+
+        .contacts-list-table tbody tr.selected td {
+            background: rgba(37,99,235,0.1);
+        }
+
+        .cb-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cb-wrap input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--blue);
+            cursor: pointer;
+        }
+
+        .btn-delete-contact {
+            background: rgba(239,68,68,0.12);
+            border: 1px solid rgba(239,68,68,0.25);
+            border-radius: 6px;
+            color: #fca5a5;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+            padding: 0;
+        }
+
+        .btn-delete-contact:hover { background: rgba(239,68,68,0.28); }
+
+        .contacts-empty-state {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--text-muted);
+            display: none;
+        }
+
+        .contacts-empty-state .empty-icon { font-size: 2.2rem; margin-bottom: 0.5rem; }
+        .contacts-empty-state p { font-size: 0.88rem; }
+
+        .import-result {
+            display: none;
+            font-size: 0.82rem;
+            color: #86efac;
+            padding: 0.5rem 0.75rem;
+            background: rgba(34,197,94,0.1);
+            border: 1px solid rgba(34,197,94,0.25);
+            border-radius: 8px;
+            margin-top: 0.75rem;
+        }
+
+        .import-result.show {
+            display: block;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .send-footer {
+            margin-top: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .selected-count-badge {
+            font-size: 0.82rem;
+            color: var(--cyan);
+            background: rgba(6,182,212,0.1);
+            border: 1px solid rgba(6,182,212,0.25);
+            border-radius: 20px;
+            padding: 0.3rem 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .send-inline-error {
+            display: none;
+            font-size: 0.82rem;
+            color: #fca5a5;
+            margin-top: 0.6rem;
+            padding: 0.5rem 0.75rem;
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.25);
+            border-radius: 8px;
+        }
+
+        .send-inline-error.show {
+            display: block;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-main {
+                padding: 1rem;
+            }
+
+            .glass-card {
+                padding: 1.25rem;
+            }
+
+            .admin-header {
+                padding: 0 1rem;
+            }
+
+            .header-brand h2 .sub-label {
+                display: none;
+            }
+
+            .header-brand h2 .pipe {
+                display: none;
+            }
+
+            .stat-value {
+                font-size: 1.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Dashboard only — requires authenticated admin session -->
+
+<!-- ================================================
+     VIEW 2 — DASHBOARD
+================================================ -->
+<div id="dashboardView">
+
+    <!-- Header -->
+    <header class="admin-header">
+        <div class="header-brand">
+            <div class="brand-icon">⚡</div>
+            <h2>
+                YZ Smart Solutions
+                <span class="pipe">|</span>
+                <span class="sub-label">Admin Panel</span>
+            </h2>
+        </div>
+        <button class="btn-logout" id="logoutBtn">⬅ Logout</button>
+    </header>
+
+    <!-- Main -->
+    <main class="admin-main">
+
+        <!-- Section B — Quick Stats -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon">📨</div>
+                <div class="stat-label">Total Contacts Sent</div>
+                <div class="stat-value" id="statTotalSent">1,248</div>
+                <div class="stat-sub">Across all campaigns</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📋</div>
+                <div class="stat-label">Campaigns Run</div>
+                <div class="stat-value" id="statCampaigns">14</div>
+                <div class="stat-sub">Since launch</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-label">Last Campaign Date</div>
+                <div class="stat-value" style="font-size:1.4rem" id="statLastDate">Apr 5</div>
+                <div class="stat-sub">2026</div>
+            </div>
+        </div>
+
+        <!-- Section C — Campaign (Contacts + Form merged) -->
+        <div class="glass-card">
+            <h3>📣 New Campaign</h3>
+
+            <!-- ── Step 1: Select Recipients ── -->
+            <div class="campaign-step-label" data-step="1">Select Recipients</div>
+
+            <!-- Manual Add -->
+            <div class="add-contact-row">
+                <input type="text" id="newContactName" placeholder="Name">
+                <input type="text" id="newContactPhone" placeholder="Phone number">
+                <button class="btn-add-contact" id="addContactBtn" type="button">+ Add</button>
+            </div>
+            <div class="add-contact-error" id="addContactError"></div>
+
+            <!-- Count -->
+            <div class="contacts-meta">
+                <div class="contacts-count-label"><strong id="contactsCountVal">0</strong> contacts saved</div>
+            </div>
+
+            <!-- Table -->
+            <div class="contacts-list-wrap" id="contactsListWrap">
+                <table class="contacts-list-table" id="contactsListTable">
+                    <thead>
+                        <tr>
+                            <th style="width:40px"><div class="cb-wrap"><input type="checkbox" id="selectAllCb"></div></th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th style="width:48px"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="contactsListBody"></tbody>
+                </table>
+            </div>
+            <div class="contacts-empty-state" id="contactsEmptyState">
+                <div class="empty-icon">👥</div>
+                <p>No contacts yet. Add one above or import a CSV file below.</p>
+            </div>
+
+            <hr class="campaign-divider">
+
+            <!-- ── Step 2: Compose & Send ── -->
+            <div class="campaign-step-label" data-step="2">Compose &amp; Send</div>
+
+            <div class="field-group">
+                <label for="campaignName">Campaign Name</label>
+                <input type="text" id="campaignName" placeholder="e.g. April School Outreach">
+            </div>
+
+            <div class="field-group">
+                <label for="campaignMessage">Message</label>
+                <textarea id="campaignMessage" placeholder="Type your SMS or WhatsApp message here..."></textarea>
+            </div>
+
+            <div class="field-group">
+                <label>Channel</label>
+                <div class="channel-toggle">
+                    <button class="channel-btn active" data-channel="sms">
+                        💬 SMS
+                    </button>
+                    <button class="channel-btn" data-channel="whatsapp">
+                        🟢 WhatsApp
+                    </button>
+                    <button class="channel-btn" data-channel="both">
+                        ⚡ Both
+                    </button>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label>Import Contacts from File</label>
+                <div class="file-upload-area" id="dropZone">
+                    <input type="file" id="fileInput" accept=".csv,.docx">
+                    <div class="upload-icon">📁</div>
+                    <p>Drag &amp; drop or <strong style="color:var(--cyan)">click to browse</strong></p>
+                    <p class="upload-hint">CSV contacts are added to your list above (duplicates skipped)</p>
+                </div>
+                <div class="import-result" id="importResult"></div>
+            </div>
+
+            <div class="send-footer">
+                <button class="btn-send" id="sendBtn" type="button" style="flex:1;margin-top:0;">
+                    🚀 Send Campaign
+                </button>
+                <span class="selected-count-badge" id="selectedCountBadge">0 selected</span>
+            </div>
+            <div class="send-inline-error" id="sendInlineError">⚠ Please select at least one contact from Step 1 above.</div>
+            <div class="send-status" id="sendStatus"></div>
+        </div>
+
+        <!-- Section E — Campaign History -->
+        <div class="glass-card">
+            <h3>📊 Campaign History</h3>
+            <div class="history-table-wrap">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Campaign Name</th>
+                            <th>Channel</th>
+                            <th>Contacts</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td>Apr 5, 2026</td>
+                            <td>Spring School Blast</td>
+                            <td><span class="badge badge-sms">💬 SMS</span></td>
+                            <td>312</td>
+                            <td><span class="badge badge-sent">✓ Sent</span></td>
+                        </tr>
+                        <tr>
+                            <td>Mar 28, 2026</td>
+                            <td>CCTV Awareness Drive</td>
+                            <td><span class="badge badge-both">⚡ Both</span></td>
+                            <td>509</td>
+                            <td><span class="badge badge-sent">✓ Sent</span></td>
+                        </tr>
+                        <tr>
+                            <td>Mar 15, 2026</td>
+                            <td>IT Solutions March</td>
+                            <td><span class="badge badge-whatsapp">🟢 WhatsApp</span></td>
+                            <td>427</td>
+                            <td><span class="badge badge-sent">✓ Sent</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    // ===== SUPABASE =====
+    const SUPABASE_URL  = 'https://kvhxhcdvydfsqiqvgjoi.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2aHhoY2R2eWRmc3FpcXZnam9pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODUwODgsImV4cCI6MjA5MTE2MTA4OH0.ne_VnYRXAmgvpgDdMKHl7aj2B8ripNlC5xUqnDo7Xc4';
+    const ADMIN_EMAIL   = 'yz.secure.admin@yzsmart.com';
+    const _sb  = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    const EDGE_SEND = `${SUPABASE_URL}/functions/v1/send-campaign`;
+
+    // ===== STATE =====
+    let selectedChannel = 'sms';
+
+    // ===== CONTACTS (Supabase DB) =====
+    async function loadContacts() {
+        const { data, error } = await _sb
+            .from('contacts')
+            .select('*')
+            .order('created_at', { ascending: true });
+        if (error) { console.error('loadContacts:', error); return []; }
+        return data || [];
+    }
+
+    async function renderContactsTable() {
+        const contacts = await loadContacts();
+        const tbody    = document.getElementById('contactsListBody');
+        const emptyEl  = document.getElementById('contactsEmptyState');
+        const listWrap = document.getElementById('contactsListWrap');
+        const countEl  = document.getElementById('contactsCountVal');
+
+        countEl.textContent = contacts.length;
+
+        if (!contacts.length) {
+            listWrap.style.display = 'none';
+            emptyEl.style.display  = 'block';
+            updateSelectedCount();
+            return;
+        }
+
+        listWrap.style.display = '';
+        emptyEl.style.display  = 'none';
+
+        tbody.innerHTML = contacts.map(c => `
+            <tr data-id="${esc(c.id)}">
+                <td><div class="cb-wrap"><input type="checkbox" class="contact-cb" data-id="${esc(c.id)}"></div></td>
+                <td>${esc(c.name)}</td>
+                <td>${esc(c.phone)}</td>
+                <td><button class="btn-delete-contact" data-id="${esc(c.id)}" title="Delete">🗑</button></td>
+            </tr>`).join('');
+
+        tbody.querySelectorAll('.btn-delete-contact').forEach(btn => {
+            btn.addEventListener('click', () => deleteContact(btn.dataset.id));
+        });
+
+        tbody.querySelectorAll('.contact-cb').forEach(cb => {
+            cb.addEventListener('change', () => {
+                cb.closest('tr').classList.toggle('selected', cb.checked);
+                syncSelectAll();
+                updateSelectedCount();
+            });
+        });
+
+        updateSelectedCount();
+    }
+
+    async function addContact(name, phone) {
+        const { error } = await _sb.from('contacts').insert({ name, phone });
+        if (error) {
+            if (error.code === '23505') return false; // duplicate phone
+            throw error;
+        }
+        await renderContactsTable();
+        return true;
+    }
+
+    async function deleteContact(id) {
+        await _sb.from('contacts').delete().eq('id', id);
+        document.getElementById('selectAllCb').checked = false;
+        await renderContactsTable();
+    }
+
+    async function importContactsFromCSV(csvText) {
+        const parsed = parseCSV(csvText);
+        if (!parsed.length) return 0;
+
+        const { data: existing } = await _sb.from('contacts').select('phone');
+        const existingPhones = new Set((existing || []).map(c => c.phone));
+
+        const toInsert = parsed
+            .filter(c => c.phone && !existingPhones.has(c.phone))
+            .map(c => ({ name: c.name, phone: c.phone }));
+
+        if (toInsert.length > 0) {
+            const { error } = await _sb.from('contacts').insert(toInsert);
+            if (error) console.error('Import error:', error);
+        }
+
+        await renderContactsTable();
+        return toInsert.length;
+    }
+
+    function getSelectedContacts() {
+        return [...document.querySelectorAll('.contact-cb:checked')].map(cb => {
+            const row = cb.closest('tr');
+            return {
+                id:    cb.dataset.id,
+                name:  row.cells[1].textContent,
+                phone: row.cells[2].textContent,
+            };
+        });
+    }
+
+    function updateSelectedCount() {
+        const n = document.querySelectorAll('.contact-cb:checked').length;
+        const badge = document.getElementById('selectedCountBadge');
+        if (badge) badge.textContent = n + ' selected';
+    }
+
+    function syncSelectAll() {
+        const all     = document.querySelectorAll('.contact-cb');
+        const checked = document.querySelectorAll('.contact-cb:checked');
+        document.getElementById('selectAllCb').checked =
+            all.length > 0 && all.length === checked.length;
+    }
+
+    async function handleAddContact() {
+        const nameEl  = document.getElementById('newContactName');
+        const phoneEl = document.getElementById('newContactPhone');
+        const errEl   = document.getElementById('addContactError');
+        const btn     = document.getElementById('addContactBtn');
+        const name    = nameEl.value.trim();
+        const phone   = phoneEl.value.trim();
+
+        errEl.classList.remove('show');
+
+        if (!name || !phone) {
+            errEl.textContent = '⚠ Both name and phone are required.';
+            errEl.classList.add('show');
+            return;
+        }
+
+        btn.disabled = true;
+        try {
+            const added = await addContact(name, phone);
+            if (!added) {
+                errEl.textContent = '⚠ This phone number already exists in your list.';
+                errEl.classList.add('show');
+            } else {
+                nameEl.value  = '';
+                phoneEl.value = '';
+                nameEl.focus();
+            }
+        } catch (err) {
+            errEl.textContent = '⚠ Error: ' + err.message;
+            errEl.classList.add('show');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // ===== INIT =====
+    let dashboardShown = false;
+
+    async function initDashboard() {
+        if (dashboardShown) return;
+        dashboardShown = true;
+        document.getElementById('dashboardView').style.display = 'flex';
+
+        document.getElementById('logoutBtn').addEventListener('click', logout);
+        document.getElementById('sendBtn').addEventListener('click', sendCampaign);
+        document.getElementById('addContactBtn').addEventListener('click', handleAddContact);
+
+        ['newContactName', 'newContactPhone'].forEach(id => {
+            document.getElementById(id).addEventListener('keydown', e => {
+                if (e.key === 'Enter') handleAddContact();
+            });
+        });
+
+        document.getElementById('selectAllCb').addEventListener('change', function () {
+            document.querySelectorAll('.contact-cb').forEach(cb => {
+                cb.checked = this.checked;
+                cb.closest('tr').classList.toggle('selected', this.checked);
+            });
+            updateSelectedCount();
+        });
+
+        document.querySelectorAll('.channel-btn').forEach(btn => {
+            btn.addEventListener('click', () => selectChannel(btn));
+        });
+
+        document.getElementById('fileInput').addEventListener('change', function () {
+            if (this.files[0]) handleFile(this.files[0]);
+        });
+
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+
+        try { await renderContactsTable(); } catch(e) { console.error(e); }
+        try { await loadCampaignStats(); } catch(e) { console.error(e); }
+    }
+
+    // Auth guard — runs immediately, no waiting for DOMContentLoaded
+    (async function() {
+        try {
+            const { data: { session } } = await _sb.auth.getSession();
+            if (!session || session.user.email !== ADMIN_EMAIL) {
+                window.location.replace('login.html');
+                return;
+            }
+            // Session is valid admin — wait for DOM then show
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => initDashboard());
+            } else {
+                initDashboard();
+            }
+        } catch(e) {
+            console.error('Auth guard error:', e);
+            window.location.replace('login.html');
+        }
+    })();
+
+    // ===== AUTH =====
+    async function logout() {
+        await _sb.auth.signOut();
+        window.location.href = 'login.html';
+    }
+
+    // ===== CAMPAIGN STATS & HISTORY =====
+    async function loadCampaignStats() {
+        const { data } = await _sb
+            .from('campaigns')
+            .select('*')
+            .order('sent_at', { ascending: false });
+        if (!data || !data.length) return;
+
+        const totalSent = data.reduce((sum, c) => sum + (c.contact_count || 0), 0);
+        document.getElementById('statTotalSent').textContent = totalSent.toLocaleString();
+        document.getElementById('statCampaigns').textContent = data.length.toLocaleString();
+
+        const last = new Date(data[0].sent_at);
+        document.getElementById('statLastDate').textContent =
+            last.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+        const tbody = document.getElementById('historyTableBody');
+        tbody.innerHTML = '';
+        data.forEach(c => addHistoryRow(c.name, c.channel, c.contact_count, new Date(c.sent_at)));
+    }
+
+    // ===== CHANNEL =====
+    function selectChannel(btn) {
+        document.querySelectorAll('.channel-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedChannel = btn.dataset.channel;
+    }
+
+    // ===== FILE HANDLING =====
+    function handleFile(file) {
+        if (!file) return;
+        const ext      = file.name.split('.').pop().toLowerCase();
+        const resultEl = document.getElementById('importResult');
+
+        if (ext === 'csv') {
+            const reader = new FileReader();
+            reader.onload = async e => {
+                const added = await importContactsFromCSV(e.target.result);
+                resultEl.textContent = added > 0
+                    ? `✓ ${added} new contact${added !== 1 ? 's' : ''} added to your Contacts List.`
+                    : '✓ No new contacts added — all entries already exist.';
+                resultEl.style.color = added > 0 ? '#86efac' : '#67e8f9';
+                resultEl.classList.add('show');
+                setTimeout(() => resultEl.classList.remove('show'), 5000);
+                document.getElementById('fileInput').value = '';
+            };
+            reader.readAsText(file);
+        } else if (ext === 'docx') {
+            resultEl.textContent = '📝 Word file detected — only CSV imports are supported.';
+            resultEl.style.color = '#67e8f9';
+            resultEl.classList.add('show');
+            setTimeout(() => resultEl.classList.remove('show'), 5000);
+        }
+    }
+
+    function parseCSV(text) {
+        const lines   = text.trim().split('\n');
+        const results = [];
+        let start = 0;
+        if (lines[0] && (lines[0].toLowerCase().includes('name') || lines[0].toLowerCase().includes('phone'))) {
+            start = 1;
+        }
+        for (let i = start; i < lines.length; i++) {
+            const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+            if (cols.length >= 2 && cols[0] && cols[1]) {
+                results.push({ name: cols[0], phone: cols[1] });
+            }
+        }
+        return results;
+    }
+
+    function esc(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // ===== SEND CAMPAIGN =====
+    async function sendCampaign() {
+        const name     = document.getElementById('campaignName').value.trim();
+        const msg      = document.getElementById('campaignMessage').value.trim();
+        const statusEl = document.getElementById('sendStatus');
+        const sendBtn  = document.getElementById('sendBtn');
+        const errEl    = document.getElementById('sendInlineError');
+
+        errEl.classList.remove('show');
+
+        if (!name) { document.getElementById('campaignName').focus(); return; }
+        if (!msg)  { document.getElementById('campaignMessage').focus(); return; }
+
+        const selected = getSelectedContacts();
+        if (!selected.length) {
+            errEl.classList.add('show');
+            return;
+        }
+
+        sendBtn.disabled   = true;
+        statusEl.className = 'send-status sending';
+        statusEl.innerHTML = `<span class="spinner"></span> Sending to ${selected.length} contact${selected.length !== 1 ? 's' : ''} via ${selectedChannel.toUpperCase()}...`;
+
+        try {
+            const { data: { session } } = await _sb.auth.getSession();
+            const res = await fetch(EDGE_SEND, {
+                method:  'POST',
+                headers: {
+                    'Content-Type':  'application/json',
+                    'Authorization': `Bearer ${session.access_token}`,
+                    'apikey':        SUPABASE_ANON,
+                },
+                body: JSON.stringify({
+                    contacts:     selected,
+                    message:      msg,
+                    channel:      selectedChannel,
+                    campaignName: name,
+                }),
+            });
+
+            if (!res.ok) {
+                const errText = await res.text();
+                throw new Error(errText || `HTTP ${res.status}`);
+            }
+
+            statusEl.className = 'send-status done';
+            statusEl.innerHTML = `✓ Done — ${selected.length} message${selected.length !== 1 ? 's' : ''} sent successfully!`;
+            sendBtn.disabled   = false;
+            await loadCampaignStats();
+
+        } catch (err) {
+            statusEl.className     = 'send-status';
+            statusEl.style.display = 'none';
+            errEl.textContent      = '⚠ Send failed: ' + err.message;
+            errEl.classList.add('show');
+            sendBtn.disabled = false;
+        }
+    }
+
+    function addHistoryRow(name, channel, count, date) {
+        const badges = {
+            sms:      '<span class="badge badge-sms">💬 SMS</span>',
+            whatsapp: '<span class="badge badge-whatsapp">🟢 WhatsApp</span>',
+            both:     '<span class="badge badge-both">⚡ Both</span>'
+        };
+        const d       = date || new Date();
+        const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const row     = document.createElement('tr');
+        row.innerHTML = `
+            <td>${dateStr}</td>
+            <td>${esc(name)}</td>
+            <td>${badges[channel] || channel}</td>
+            <td>${count}</td>
+            <td><span class="badge badge-sent">✓ Sent</span></td>`;
+        document.getElementById('historyTableBody').appendChild(row);
+    }
+
+    function resetForm() {
+        document.getElementById('campaignName').value    = '';
+        document.getElementById('campaignMessage').value = '';
+        document.getElementById('sendStatus').className  = 'send-status';
+        document.getElementById('fileInput').value       = '';
+        document.getElementById('sendInlineError').classList.remove('show');
+        document.querySelectorAll('.channel-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+        selectedChannel = 'sms';
+    }
+</script>
+
+</body>
+</html>
